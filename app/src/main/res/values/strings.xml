@@ -23,4 +23,5 @@
     <string name="helpline_body">Agar aap kisi mushkil ya distress se guzar rahe hain, please reach out to real support. India Tele-MANAS (24x7, free): 14416 or 1800-891-4416. KIRAN Helpline: 1800-599-0019.</string>
     <string name="sign_out">Sign Out</string>
     <string name="delete_my_data">Delete My Data</string>
+    <string name="default_web_client_id" translatable="false"></string>
 </resources>
