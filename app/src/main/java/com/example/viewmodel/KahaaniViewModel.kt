@@ -54,7 +54,7 @@ class KahaaniViewModel(
 
     val discoverStories: StateFlow<UiState<List<Story>>> =
         repository.observePublishedStories()
-            .map { community -> StarterStories.all + community }
+            .map { community -> (StarterStories.all + community).distinctBy { it.id } }
             .toUiState("Failed to load stories.")
 
     val myStories: StateFlow<UiState<List<Story>>> =

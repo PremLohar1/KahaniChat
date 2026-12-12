@@ -40,9 +40,12 @@ class KahaaniRepository(
     private val auth: FirebaseAuth = Firebase.auth,
 ) {
     constructor(context: Context) : this(
-        FirebaseFirestore.getInstance(
-            context.applicationContext.getString(R.string.firestore_database_id)
-        )
+        run {
+            val dbId = runCatching {
+                context.applicationContext.getString(R.string.firestore_database_id)
+            }.getOrDefault("")
+            if (dbId.isNotBlank()) FirebaseFirestore.getInstance(dbId) else FirebaseFirestore.getInstance()
+        }
     )
 
     private fun requireUserId(): String {

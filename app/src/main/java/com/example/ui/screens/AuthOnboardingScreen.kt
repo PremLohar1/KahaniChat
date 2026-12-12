@@ -69,15 +69,24 @@ private data class OnboardingSlide(
 
 @Composable
 fun AuthOnboardingScreen(
+    firebaseConfigured: Boolean = true,
     onAgeConfirmedAndSignedIn: (ageConfirmed: Boolean) -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val credentialManager = remember(context) { CredentialManager.create(context) }
+    val credentialManager = remember(context) {
+        runCatching { CredentialManager.create(context) }.getOrNull()
+    }
 
     var isLoading by remember { mutableStateOf(false) }
     var ageConfirmed by remember { mutableStateOf(false) }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
+    var errorMessage by remember(firebaseConfigured) {
+        mutableStateOf(
+            if (!firebaseConfigured) {
+                "Firebase configuration (app/google-services.json) is missing in this APK build. Add app/google-services.json to the repository and rebuild to enable Google Sign-In."
+            } else null
+        )
+    }
 
     val slides = remember {
         listOf(
@@ -302,6 +311,10 @@ fun AuthOnboardingScreen(
 
                     Button(
                         onClick = {
+                            if (!firebaseConfigured) {
+                                errorMessage = "Firebase configuration (app/google-services.json) is missing in this APK build. Add app/google-services.json to the repository and rebuild."
+                                return@Button
+                            }
                             if (!ageConfirmed) {
                                 errorMessage = context.getString(R.string.age_gate_required)
                                 return@Button

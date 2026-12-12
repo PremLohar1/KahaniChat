@@ -72,6 +72,7 @@ import com.example.data.KahaaniRepository
 import com.example.data.StarterStories
 import com.example.data.attemptAutoSignIn
 import com.example.data.signOutUser
+import com.example.firebase.ensureFirebaseInitialized
 import com.example.model.UiState
 import com.example.ui.screens.AuthOnboardingScreen
 import com.example.ui.screens.ChatPlayerScreen
@@ -111,25 +112,35 @@ private val TOP_LEVEL_TABS = listOf(
 fun KahaaniApp() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val credentialManager = remember(context) { CredentialManager.create(context) }
-
-    var currentUser by remember { mutableStateOf<FirebaseUser?>(Firebase.auth.currentUser) }
-    var ageConfirmedPending by remember { mutableStateOf(false) }
-
-    DisposableEffect(Unit) {
-        val listener = FirebaseAuth.AuthStateListener { auth ->
-            currentUser = auth.currentUser
-        }
-        Firebase.auth.addAuthStateListener(listener)
-        onDispose { Firebase.auth.removeAuthStateListener(listener) }
+    val credentialManager = remember(context) {
+        runCatching { CredentialManager.create(context) }.getOrNull()
+    }
+    val firebaseReady = remember(context) { ensureFirebaseInitialized(context) }
+    val firebaseAuth = remember(firebaseReady) {
+        if (firebaseReady) runCatching { Firebase.auth }.getOrNull() else null
     }
 
-    LaunchedEffect(Unit) {
-        if (Firebase.auth.currentUser == null) {
+    var currentUser by remember(firebaseAuth) { mutableStateOf<FirebaseUser?>(firebaseAuth?.currentUser) }
+    var ageConfirmedPending by remember { mutableStateOf(false) }
+
+    DisposableEffect(firebaseAuth) {
+        if (firebaseAuth == null) {
+            onDispose { }
+        } else {
+            val listener = FirebaseAuth.AuthStateListener { auth ->
+                currentUser = auth.currentUser
+            }
+            firebaseAuth.addAuthStateListener(listener)
+            onDispose { firebaseAuth.removeAuthStateListener(listener) }
+        }
+    }
+
+    LaunchedEffect(firebaseAuth, credentialManager) {
+        if (firebaseAuth != null && credentialManager != null && firebaseAuth.currentUser == null) {
             attemptAutoSignIn(
                 context = context,
                 credentialManager = credentialManager,
-                onAuthSuccess = { currentUser = Firebase.auth.currentUser },
+                onAuthSuccess = { currentUser = firebaseAuth.currentUser },
                 onUnauthenticated = {},
                 scope = scope,
             )
@@ -137,12 +148,13 @@ fun KahaaniApp() {
     }
 
     val user = currentUser
-    if (user == null) {
+    if (user == null || firebaseAuth == null) {
         KahaaniChatTheme(themeMode = "dark") {
             AuthOnboardingScreen(
+                firebaseConfigured = firebaseAuth != null,
                 onAgeConfirmedAndSignedIn = { confirmed ->
                     ageConfirmedPending = confirmed
-                    currentUser = Firebase.auth.currentUser
+                    currentUser = firebaseAuth?.currentUser
                 }
             )
         }
@@ -161,7 +173,7 @@ fun KahaaniApp() {
 private fun AuthenticatedKahaaniShell(
     user: FirebaseUser,
     ageConfirmedPending: Boolean,
-    credentialManager: CredentialManager,
+    credentialManager: CredentialManager?,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()

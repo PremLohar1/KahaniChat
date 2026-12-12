@@ -33,7 +33,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -724,7 +724,7 @@ fun ChatPlayerScreen(
                                 }
                             }
 
-                            items(messages, key = { it.id.ifBlank { "${it.turnNo}_${it.text.hashCode()}" } }) { msg ->
+                            itemsIndexed(messages, key = { idx, it -> it.id.ifBlank { "local_${idx}_${it.turnNo}" } }) { _, msg ->
                                 val msgKey = msg.id.ifBlank { "${msg.turnNo}_${msg.text.hashCode()}" }
                                 val isPlaying = playingMessageId == msgKey
                                 val isLoadingAudio = loadingAudioMessageId == msgKey
