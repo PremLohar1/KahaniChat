@@ -1,0 +1,196 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile, age confirmation, and reading preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "displayName": { "type": "string", "description": "User display name." },
+        "avatarUrl": { "type": "string", "description": "Optional profile avatar URL." },
+        "ageConfirmed16Plus": { "type": "boolean", "description": "Whether the user confirmed 16+ age gate." },
+        "preferredTheme": { "type": "string", "enum": ["system", "light", "dark"] },
+        "hinglishStyle": { "type": "string", "enum": ["hinglish", "hindi_devanagari", "english"] },
+        "showRelationshipHints": { "type": "boolean", "description": "Show optional NPC relationship pills in chat." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": ["userId", "displayName", "ageConfirmed16Plus", "preferredTheme", "hinglishStyle", "showRelationshipHints", "createdAt", "updatedAt"]
+    },
+    "Story": {
+      "title": "Story",
+      "description": "User-created or community interactive Hinglish story definition.",
+      "type": "object",
+      "properties": {
+        "creatorId": { "type": "string" },
+        "creatorName": { "type": "string" },
+        "title": { "type": "string" },
+        "hook": { "type": "string" },
+        "synopsis": { "type": "string" },
+        "genre": { "type": "string" },
+        "mood": { "type": "string" },
+        "tags": { "type": "array" },
+        "contentRating": { "type": "string", "enum": ["16+", "18+"] },
+        "hinglishLevel": { "type": "string" },
+        "coverKey": { "type": "string" },
+        "coverUri": { "type": "string" },
+        "galleryUris": { "type": "array" },
+        "status": { "type": "string", "enum": ["draft", "published", "flagged"] },
+        "playCount": { "type": "integer" },
+        "likeCount": { "type": "integer" },
+        "ratingSum": { "type": "integer" },
+        "ratingCount": { "type": "integer" },
+        "protagonist": { "type": "object" },
+        "npcs": { "type": "array" },
+        "relationships": { "type": "array" },
+        "openingScene": { "type": "string" },
+        "openingNpcId": { "type": "string" },
+        "openingMessage": { "type": "string" },
+        "endings": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["creatorId", "creatorName", "title", "hook", "synopsis", "genre", "mood", "tags", "contentRating", "hinglishLevel", "coverKey", "status", "playCount", "likeCount", "ratingSum", "ratingCount", "protagonist", "npcs", "relationships", "openingScene", "openingNpcId", "openingMessage", "endings", "createdAt", "updatedAt"]
+    },
+    "PlaySession": {
+      "title": "PlaySession",
+      "description": "User-scoped story play session storing deterministic story state, chat-driven day progression, and NPC relationship state.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "storyId": { "type": "string" },
+        "storyTitle": { "type": "string" },
+        "storyGenre": { "type": "string" },
+        "protagonistName": { "type": "string" },
+        "currentDay": { "type": "integer" },
+        "timeOfDay": { "type": "string" },
+        "currentLocation": { "type": "string" },
+        "turnCount": { "type": "integer" },
+        "status": { "type": "string", "enum": ["active", "completed"] },
+        "unlockedEndingId": { "type": "string" },
+        "unlockedEndingTitle": { "type": "string" },
+        "lastSnippet": { "type": "string" },
+        "worldFlags": { "type": "array" },
+        "npcStates": { "type": "object" },
+        "currentChoices": { "type": "array" },
+        "startedAt": { "type": "string", "format": "date-time" },
+        "lastPlayedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "storyId", "storyTitle", "storyGenre", "protagonistName", "currentDay", "timeOfDay", "currentLocation", "turnCount", "status", "lastSnippet", "worldFlags", "npcStates", "currentChoices", "startedAt", "lastPlayedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Single chat bubble or narration card within a play session.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "senderType": { "type": "string", "enum": ["user", "npc", "narrator", "system"] },
+        "characterId": { "type": "string" },
+        "characterName": { "type": "string" },
+        "text": { "type": "string" },
+        "emotionTag": { "type": "string" },
+        "choiceId": { "type": "string" },
+        "turnNo": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "senderType", "characterId", "characterName", "text", "emotionTag", "choiceId", "turnNo", "createdAt"]
+    },
+    "NpcMemory": {
+      "title": "NpcMemory",
+      "description": "Isolated episodic, semantic, or reflection memory owned by one NPC in a session.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "characterId": { "type": "string" },
+        "memoryType": { "type": "string", "enum": ["episodic", "semantic", "reflection"] },
+        "content": { "type": "string" },
+        "importance": { "type": "integer" },
+        "emotionTag": { "type": "string" },
+        "turnNo": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "characterId", "memoryType", "content", "importance", "emotionTag", "turnNo", "createdAt"]
+    },
+    "UserStoryInteraction": {
+      "title": "UserStoryInteraction",
+      "description": "User bookmark, like, or rating record scoped under the user document.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "storyId": { "type": "string" },
+        "rating": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "storyId", "createdAt"]
+    },
+    "UserFollow": {
+      "title": "UserFollow",
+      "description": "Creator follow record scoped under the user document.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "creatorId": { "type": "string" },
+        "creatorName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "creatorId", "creatorName", "createdAt"]
+    },
+    "ModerationReport": {
+      "title": "ModerationReport",
+      "description": "User-submitted safety report for a story or AI message.",
+      "type": "object",
+      "properties": {
+        "reporterId": { "type": "string" },
+        "targetType": { "type": "string", "enum": ["story", "message"] },
+        "storyId": { "type": "string" },
+        "storyTitle": { "type": "string" },
+        "reason": { "type": "string" },
+        "details": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reporterId", "targetType", "storyId", "storyTitle", "reason", "details", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile and preferences."
+    },
+    "/users/{userId}/sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/PlaySession" },
+      "description": "User play sessions and deterministic story states."
+    },
+    "/users/{userId}/sessions/{sessionId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Ordered chat and narration messages for a play session."
+    },
+    "/users/{userId}/sessions/{sessionId}/memories/{memoryId}": {
+      "schema": { "$ref": "#/entities/NpcMemory" },
+      "description": "Per-NPC layered memories for a play session."
+    },
+    "/users/{userId}/bookmarks/{storyId}": {
+      "schema": { "$ref": "#/entities/UserStoryInteraction" },
+      "description": "User story bookmarks."
+    },
+    "/users/{userId}/likes/{storyId}": {
+      "schema": { "$ref": "#/entities/UserStoryInteraction" },
+      "description": "User story likes."
+    },
+    "/users/{userId}/ratings/{storyId}": {
+      "schema": { "$ref": "#/entities/UserStoryInteraction" },
+      "description": "User story ratings."
+    },
+    "/users/{userId}/follows/{creatorId}": {
+      "schema": { "$ref": "#/entities/UserFollow" },
+      "description": "Creators followed by the user."
+    },
+    "/stories/{storyId}": {
+      "schema": { "$ref": "#/entities/Story" },
+      "description": "Draft and published interactive stories."
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/ModerationReport" },
+      "description": "Immutable safety and moderation reports."
+    }
+  }
+}

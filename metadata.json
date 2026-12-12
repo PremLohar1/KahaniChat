@@ -1,0 +1,6 @@
+{
+  "name": "KahaaniChat",
+  "description": "Interactive Hinglish AI chat-fiction where your choices shape branching stories and evolving NPC relationships.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

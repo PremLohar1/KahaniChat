@@ -1,0 +1,361 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL PRIMITIVE HELPERS ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // --- VALIDATION HELPERS ---
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 50 &&
+             (!('avatarUrl' in data) || data.avatarUrl == null || (data.avatarUrl is string && data.avatarUrl.size() <= 500)) &&
+             data.ageConfirmed16Plus is bool &&
+             data.preferredTheme in ['system', 'light', 'dark'] &&
+             data.hinglishStyle in ['hinglish', 'hindi_devanagari', 'english'] &&
+             data.showRelationshipHints is bool;
+    }
+
+    function isValidStory(data) {
+      return data.creatorId is string && data.creatorId.size() >= 1 && data.creatorId.size() <= 128 &&
+             data.creatorName is string && data.creatorName.size() >= 1 && data.creatorName.size() <= 60 &&
+             data.title is string && data.title.size() >= 2 && data.title.size() <= 100 &&
+             data.hook is string && data.hook.size() >= 2 && data.hook.size() <= 240 &&
+             data.synopsis is string && data.synopsis.size() >= 10 && data.synopsis.size() <= 2000 &&
+             data.genre is string && data.genre.size() >= 2 && data.genre.size() <= 40 &&
+             data.mood is string && data.mood.size() >= 2 && data.mood.size() <= 40 &&
+             data.tags is list && data.tags.size() <= 10 && (data.tags.size() == 0 || data.tags[0] is string) &&
+             data.contentRating in ['16+', '18+'] &&
+             data.hinglishLevel is string && data.hinglishLevel.size() >= 2 && data.hinglishLevel.size() <= 40 &&
+             data.coverKey is string && data.coverKey.size() >= 1 && data.coverKey.size() <= 80 &&
+             (!('coverUri' in data) || data.coverUri == null || (data.coverUri is string && data.coverUri.size() <= 500)) &&
+             (!('galleryUris' in data) || (data.galleryUris is list && data.galleryUris.size() <= 10 && (data.galleryUris.size() == 0 || (data.galleryUris[0] is string && data.galleryUris[0].size() <= 500)))) &&
+             data.status in ['draft', 'published', 'flagged'] &&
+             data.playCount is int && data.playCount >= 0 &&
+             data.likeCount is int && data.likeCount >= 0 &&
+             data.ratingSum is int && data.ratingSum >= 0 &&
+             data.ratingCount is int && data.ratingCount >= 0 &&
+             data.protagonist is map &&
+             data.npcs is list && data.npcs.size() >= 1 && data.npcs.size() <= 10 && (data.npcs[0] is map) &&
+             data.relationships is list && data.relationships.size() <= 25 && (data.relationships.size() == 0 || data.relationships[0] is map) &&
+             data.openingScene is string && data.openingScene.size() <= 300 &&
+             data.openingNpcId is string && data.openingNpcId.size() <= 60 &&
+             data.openingMessage is string && data.openingMessage.size() >= 1 && data.openingMessage.size() <= 2000 &&
+             data.endings is list && data.endings.size() >= 1 && data.endings.size() <= 10 && (data.endings[0] is map);
+    }
+
+    function isValidPlaySession(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.storyId is string && data.storyId.size() >= 1 && data.storyId.size() <= 128 &&
+             data.storyTitle is string && data.storyTitle.size() >= 1 && data.storyTitle.size() <= 120 &&
+             data.storyGenre is string && data.storyGenre.size() >= 1 && data.storyGenre.size() <= 40 &&
+             data.protagonistName is string && data.protagonistName.size() >= 1 && data.protagonistName.size() <= 40 &&
+             data.currentDay is int && data.currentDay >= 1 && data.currentDay <= 3650 &&
+             data.timeOfDay is string && data.timeOfDay.size() >= 1 && data.timeOfDay.size() <= 40 &&
+             data.currentLocation is string && data.currentLocation.size() <= 120 &&
+             data.turnCount is int && data.turnCount >= 0 && data.turnCount <= 10000 &&
+             data.status in ['active', 'completed'] &&
+             (!('unlockedEndingId' in data) || data.unlockedEndingId == null || (data.unlockedEndingId is string && data.unlockedEndingId.size() <= 128)) &&
+             (!('unlockedEndingTitle' in data) || data.unlockedEndingTitle == null || (data.unlockedEndingTitle is string && data.unlockedEndingTitle.size() <= 120)) &&
+             data.lastSnippet is string && data.lastSnippet.size() <= 300 &&
+             data.worldFlags is list && data.worldFlags.size() <= 60 && (data.worldFlags.size() == 0 || data.worldFlags[0] is string) &&
+             data.npcStates is map &&
+             data.currentChoices is list && data.currentChoices.size() <= 6 && (data.currentChoices.size() == 0 || data.currentChoices[0] is map);
+    }
+
+    function isValidChatMessage(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.senderType in ['user', 'npc', 'narrator', 'system'] &&
+             data.characterId is string && data.characterId.size() <= 128 &&
+             data.characterName is string && data.characterName.size() <= 60 &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 2000 &&
+             data.emotionTag is string && data.emotionTag.size() <= 40 &&
+             data.choiceId is string && data.choiceId.size() <= 128 &&
+             data.turnNo is int && data.turnNo >= 0 && data.turnNo <= 10000;
+    }
+
+    function isValidNpcMemory(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.characterId is string && data.characterId.size() >= 1 && data.characterId.size() <= 128 &&
+             data.memoryType in ['episodic', 'semantic', 'reflection'] &&
+             data.content is string && data.content.size() >= 1 && data.content.size() <= 500 &&
+             data.importance is int && data.importance >= 1 && data.importance <= 10 &&
+             data.emotionTag is string && data.emotionTag.size() <= 40 &&
+             data.turnNo is int && data.turnNo >= 0 && data.turnNo <= 10000;
+    }
+
+    function isValidInteraction(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.storyId is string && data.storyId.size() >= 1 && data.storyId.size() <= 128 &&
+             (!('rating' in data) || data.rating == null || (data.rating is int && data.rating >= 1 && data.rating <= 5));
+    }
+
+    function isValidFollow(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.creatorId is string && data.creatorId.size() >= 1 && data.creatorId.size() <= 128 &&
+             data.creatorName is string && data.creatorName.size() >= 1 && data.creatorName.size() <= 60;
+    }
+
+    function isValidReport(data) {
+      return data.reporterId is string && data.reporterId.size() >= 1 && data.reporterId.size() <= 128 &&
+             data.targetType in ['story', 'message'] &&
+             data.storyId is string && data.storyId.size() >= 1 && data.storyId.size() <= 128 &&
+             data.storyTitle is string && data.storyTitle.size() >= 1 && data.storyTitle.size() <= 120 &&
+             data.reason is string && data.reason.size() >= 1 && data.reason.size() <= 120 &&
+             data.details is string && data.details.size() <= 500;
+    }
+
+    // --- USER PROFILE & PRIVATE SUBCOLLECTIONS ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'ageConfirmed16Plus', 'preferredTheme', 'hinglishStyle', 'showRelationshipHints', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'avatarUrl', 'ageConfirmed16Plus', 'preferredTheme', 'hinglishStyle', 'showRelationshipHints', 'createdAt', 'updatedAt']) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'avatarUrl', 'ageConfirmed16Plus', 'preferredTheme', 'hinglishStyle', 'showRelationshipHints', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // Play Sessions (Owner-only)
+      match /sessions/{sessionId} {
+        allow get: if isOwner(userId) && isValidId(sessionId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(sessionId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'storyId', 'storyTitle', 'storyGenre', 'protagonistName', 'currentDay', 'timeOfDay', 'currentLocation', 'turnCount', 'status', 'lastSnippet', 'worldFlags', 'npcStates', 'currentChoices', 'startedAt', 'lastPlayedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'storyId', 'storyTitle', 'storyGenre', 'protagonistName', 'currentDay', 'timeOfDay', 'currentLocation', 'turnCount', 'status', 'unlockedEndingId', 'unlockedEndingTitle', 'lastSnippet', 'worldFlags', 'npcStates', 'currentChoices', 'startedAt', 'lastPlayedAt']) &&
+                         isValidTimestamp(incoming().startedAt) &&
+                         isValidTimestamp(incoming().lastPlayedAt) &&
+                         isValidPlaySession(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(sessionId) &&
+                         isValidPlaySession(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().storyId == existing().storyId &&
+                         incoming().startedAt == existing().startedAt &&
+                         isValidTimestamp(incoming().lastPlayedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['protagonistName', 'currentDay', 'timeOfDay', 'currentLocation', 'turnCount', 'status', 'unlockedEndingId', 'unlockedEndingTitle', 'lastSnippet', 'worldFlags', 'npcStates', 'currentChoices', 'lastPlayedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(sessionId);
+
+        // Session Messages (Owner-only, append-mostly)
+        match /messages/{messageId} {
+          allow get: if isOwner(userId) && isValidId(messageId);
+          allow list: if isOwner(userId);
+
+          allow create: if isOwner(userId) &&
+                           isValidId(messageId) &&
+                           incoming().userId == request.auth.uid &&
+                           incoming().keys().hasAll(['userId', 'senderType', 'characterId', 'characterName', 'text', 'emotionTag', 'choiceId', 'turnNo', 'createdAt']) &&
+                           incoming().keys().hasOnly(['userId', 'senderType', 'characterId', 'characterName', 'text', 'emotionTag', 'choiceId', 'turnNo', 'createdAt']) &&
+                           isValidTimestamp(incoming().createdAt) &&
+                           isValidChatMessage(incoming());
+
+          allow update: if false;
+          allow delete: if isOwner(userId) && isValidId(messageId);
+        }
+
+        // Session NPC Memories (Owner-only)
+        match /memories/{memoryId} {
+          allow get: if isOwner(userId) && isValidId(memoryId);
+          allow list: if isOwner(userId);
+
+          allow create: if isOwner(userId) &&
+                           isValidId(memoryId) &&
+                           incoming().userId == request.auth.uid &&
+                           incoming().keys().hasAll(['userId', 'characterId', 'memoryType', 'content', 'importance', 'emotionTag', 'turnNo', 'createdAt']) &&
+                           incoming().keys().hasOnly(['userId', 'characterId', 'memoryType', 'content', 'importance', 'emotionTag', 'turnNo', 'createdAt']) &&
+                           isValidTimestamp(incoming().createdAt) &&
+                           isValidNpcMemory(incoming());
+
+          allow update: if false;
+          allow delete: if isOwner(userId) && isValidId(memoryId);
+        }
+      }
+
+      // Bookmarks, Likes, Ratings (Owner-only)
+      match /bookmarks/{storyId} {
+        allow get: if isOwner(userId) && isValidId(storyId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(storyId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().storyId == storyId &&
+                         incoming().keys().hasAll(['userId', 'storyId', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'storyId', 'createdAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidInteraction(incoming());
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(storyId);
+      }
+
+      match /likes/{storyId} {
+        allow get: if isOwner(userId) && isValidId(storyId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(storyId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().storyId == storyId &&
+                         incoming().keys().hasAll(['userId', 'storyId', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'storyId', 'createdAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidInteraction(incoming());
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(storyId);
+      }
+
+      match /ratings/{storyId} {
+        allow get: if isOwner(userId) && isValidId(storyId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(storyId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().storyId == storyId &&
+                         incoming().keys().hasAll(['userId', 'storyId', 'rating', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'storyId', 'rating', 'createdAt']) &&
+                         incoming().rating is int &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidInteraction(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(storyId) &&
+                         isValidInteraction(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().storyId == existing().storyId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().rating is int &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['rating']);
+        allow delete: if isOwner(userId) && isValidId(storyId);
+      }
+
+      match /follows/{creatorId} {
+        allow get: if isOwner(userId) && isValidId(creatorId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(creatorId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().creatorId == creatorId &&
+                         incoming().keys().hasAll(['userId', 'creatorId', 'creatorName', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'creatorId', 'creatorName', 'createdAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidFollow(incoming());
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(creatorId);
+      }
+    }
+
+    // --- STORIES COLLECTION (CREATOR-OWNED + PUBLISHED DISCOVER) ---
+    match /stories/{storyId} {
+      allow get: if isSignedIn() && isValidId(storyId) &&
+                    (existing().status == 'published' || existing().creatorId == request.auth.uid);
+
+      allow list: if isSignedIn() &&
+                     (existing().status == 'published' || existing().creatorId == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+                       isValidId(storyId) &&
+                       incoming().creatorId == request.auth.uid &&
+                       incoming().status in ['draft', 'published'] &&
+                       incoming().playCount == 0 &&
+                       incoming().likeCount == 0 &&
+                       incoming().ratingSum == 0 &&
+                       incoming().ratingCount == 0 &&
+                       incoming().keys().hasAll(['creatorId', 'creatorName', 'title', 'hook', 'synopsis', 'genre', 'mood', 'tags', 'contentRating', 'hinglishLevel', 'coverKey', 'status', 'playCount', 'likeCount', 'ratingSum', 'ratingCount', 'protagonist', 'npcs', 'relationships', 'openingScene', 'openingNpcId', 'openingMessage', 'endings', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['creatorId', 'creatorName', 'title', 'hook', 'synopsis', 'genre', 'mood', 'tags', 'contentRating', 'hinglishLevel', 'coverKey', 'coverUri', 'galleryUris', 'status', 'playCount', 'likeCount', 'ratingSum', 'ratingCount', 'protagonist', 'npcs', 'relationships', 'openingScene', 'openingNpcId', 'openingMessage', 'endings', 'createdAt', 'updatedAt']) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidStory(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(storyId) &&
+                       isValidStory(incoming()) &&
+                       incoming().creatorId == existing().creatorId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       (
+                         // Action 1: Creator updates story content or publishes/unpublishes
+                         (
+                           existing().creatorId == request.auth.uid &&
+                           existing().status != 'flagged' &&
+                           incoming().status in ['draft', 'published'] &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['title', 'hook', 'synopsis', 'genre', 'mood', 'tags', 'contentRating', 'hinglishLevel', 'coverKey', 'coverUri', 'galleryUris', 'status', 'protagonist', 'npcs', 'relationships', 'openingScene', 'openingNpcId', 'openingMessage', 'endings', 'updatedAt'])
+                         ) ||
+                         // Action 2: Reader engagement increments on published stories
+                         (
+                           existing().status == 'published' &&
+                           incoming().playCount >= existing().playCount &&
+                           incoming().playCount <= existing().playCount + 1 &&
+                           incoming().likeCount >= 0 &&
+                           incoming().likeCount >= existing().likeCount - 1 &&
+                           incoming().likeCount <= existing().likeCount + 1 &&
+                           incoming().ratingSum >= 0 &&
+                           incoming().ratingSum >= existing().ratingSum - 5 &&
+                           incoming().ratingSum <= existing().ratingSum + 5 &&
+                           incoming().ratingCount >= existing().ratingCount &&
+                           incoming().ratingCount <= existing().ratingCount + 1 &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['playCount', 'likeCount', 'ratingSum', 'ratingCount', 'updatedAt'])
+                         )
+                       );
+
+      allow delete: if isSignedIn() && isValidId(storyId) && existing().creatorId == request.auth.uid;
+    }
+
+    // --- SAFETY & MODERATION REPORTS ---
+    match /reports/{reportId} {
+      allow get: if isSignedIn() && isValidId(reportId) && existing().reporterId == request.auth.uid;
+      allow list: if isSignedIn() && existing().reporterId == request.auth.uid;
+
+      allow create: if isSignedIn() &&
+                       isValidId(reportId) &&
+                       incoming().reporterId == request.auth.uid &&
+                       incoming().keys().hasAll(['reporterId', 'targetType', 'storyId', 'storyTitle', 'reason', 'details', 'createdAt']) &&
+                       incoming().keys().hasOnly(['reporterId', 'targetType', 'storyId', 'storyTitle', 'reason', 'details', 'createdAt']) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidReport(incoming());
+
+      allow update, delete: if false;
+    }
+  }
+}

@@ -1,0 +1,26 @@
+<resources>
+    <string name="app_name">KahaaniChat</string>
+    <string name="tagline">Hinglish Interactive Stories Where Every Reply Changes the Plot</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="age_gate_label">I confirm I am 16 years or older and understand stories may contain mature drama themes.</string>
+    <string name="age_gate_required">Please confirm you are 16+ before signing in.</string>
+    <string name="nav_discover">Discover</string>
+    <string name="nav_playing">Playing</string>
+    <string name="nav_create">Create</string>
+    <string name="nav_profile">Profile</string>
+    <string name="continue_playing">Continue Chat</string>
+    <string name="hinglish_originals">New Release</string>
+    <string name="community_stories">By Fans</string>
+    <string name="search_stories_hint">Search stories, characters, or genres...</string>
+    <string name="play_story">Chat now</string>
+    <string name="resume_story">Resume Chat</string>
+    <string name="replay_story">Replay</string>
+    <string name="reply_placeholder">Type what you say...</string>
+    <string name="ai_thinking">Thinking in character...</string>
+    <string name="report_story">Report Story</string>
+    <string name="report_submitted">Report submitted. Thank you for keeping KahaaniChat safe.</string>
+    <string name="helpline_title">We care about you</string>
+    <string name="helpline_body">Agar aap kisi mushkil ya distress se guzar rahe hain, please reach out to real support. India Tele-MANAS (24x7, free): 14416 or 1800-891-4416. KIRAN Helpline: 1800-599-0019.</string>
+    <string name="sign_out">Sign Out</string>
+    <string name="delete_my_data">Delete My Data</string>
+</resources>
